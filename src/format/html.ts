@@ -37,6 +37,8 @@ interface Item {
   lines: string[];
   /** Blocks and `@let` take lines of their own wherever whitespace allows. */
   block: boolean;
+  /** Elements and control-flow blocks: two of them on separate lines get a blank line between them. */
+  spaced: boolean;
   /** A block that continues the previous one: `} @else {`. */
   connected: boolean;
 }
@@ -96,7 +98,7 @@ class Printer {
         const { lead, body, trail } = splitText(node);
         pending = widest(pending, lead);
         if (body) {
-          items.push({ sep: pending, lines: rawSplit(body), block: false, connected: false });
+          items.push({ sep: pending, lines: rawSplit(body), block: false, spaced: false, connected: false });
           pending = trail;
           previous = node;
         }
@@ -104,7 +106,8 @@ class Printer {
       }
       const block = node instanceof Block || node instanceof LetDeclaration;
       const connected = node instanceof Block && previous instanceof Block && CONNECTED_BLOCKS.has(node.name);
-      items.push({ sep: pending, lines: this.node(node), block, connected });
+      const spaced = node instanceof Element || node instanceof Block;
+      items.push({ sep: pending, lines: this.node(node), block, spaced, connected });
       pending = '';
       previous = node;
     }
@@ -227,7 +230,7 @@ function layout(items: Item[]): string[] {
       lines[lines.length - 1] += sep + item.lines[0];
       lines.push(...item.lines.slice(1));
     } else {
-      if (i > 0 && sep === '\n\n') {
+      if (i > 0 && (sep === '\n\n' || (item.spaced && items[i - 1].spaced))) {
         lines.push('');
       }
       lines.push(...item.lines);

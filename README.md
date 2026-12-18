@@ -1,6 +1,6 @@
 # comet-vscode
 
-Editor tools for the Comet repositories. It holds one tool so far: a formatter for Angular templates (`.html`) and TypeScript (`.ts`). It follows the repository's `.oxlintrc.json` and `docs/conventions/`, and covers what Prettier cannot.
+Editor tools for the Comet repositories. It holds one tool so far: a formatter for Angular templates (`.html`) and TypeScript (`.ts`). It follows the repository's `.oxlintrc.json` and covers what Prettier cannot.
 
 ## Install
 
@@ -33,22 +33,23 @@ Errors and refusals go to the **Comet** output channel (a log channel), with a s
 
 ## What it formats
 
-**HTML** (`docs/conventions/html-formatting.md`):
+**HTML**:
 
 - one attribute stays on the tag line, two or more go one per line at +2, with `>` aligned to `<`;
-- attributes listed in `inlineAttributes` (default `for`, `id` and `aria-*`; a trailing `*` matches a prefix) do not count towards that limit;
+- attributes listed in `inlineAttributes` (default `for`, `id`, `aria-*` and `role`; a trailing `*` matches a prefix) do not count towards that limit;
 - content at +2 inside elements and `@if` / `@for` / `@switch` blocks, closing tags aligned to opening ones;
 - content of a split tag starts on its own line;
+- sibling elements and blocks on separate lines get a blank line between them; a comment stays attached to the tag below it, consecutive `@let` lines stay together, and siblings on one line are left on one line;
 - empty components self-close (`<cmt-foo />`);
 - text is never wrapped across lines.
 
-**TypeScript** (`docs/conventions/typescript-formatting.md` and the `@stylistic` rules):
+**TypeScript**:
 
 - Angular lifecycle hooks are ordered and placed before the first method;
 - an arrow body that does not fit is braced; a long call, parameter list, array or object is split one item per line with a trailing comma;
 - every configured `@stylistic` rule with an autofix is applied.
 
-It never adds or removes `void`, `await` or `.catch()` (`docs/conventions/fire-and-forget.md`).
+It never adds or removes `void`, `await` or `.catch()`: each of those changes what the code does.
 
 **Format Selection** formats the smallest statement, class member, element or block that holds the selected lines, and keeps lifecycle hooks where they are.
 
@@ -67,7 +68,7 @@ A change to any of these files is picked up without a reload.
 {
   "indent": 2,
   "printWidth": 120,
-  "inlineAttributes": ["for", "id", "aria-*"],
+  "inlineAttributes": ["for", "id", "aria-*", "role"],
   "stylistic": {
     "@stylistic/quotes": ["error", "single", { "avoidEscape": true }]
   }

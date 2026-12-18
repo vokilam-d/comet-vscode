@@ -71,14 +71,16 @@ describe('formatHtml', () => {
   it('self-closes empty custom elements, ng-container and ng-content', () => {
     expect(format('<cmt-rating-stars [value]="3"></cmt-rating-stars>\n<ng-content></ng-content>\n<div></div>')).toBe([
       '<cmt-rating-stars [value]="3" />',
+      '',
       '<ng-content />',
+      '',
       '<div></div>',
       '',
     ].join('\n'));
   });
 
   it('writes void elements without a slash', () => {
-    expect(format('<br/>\n<input type="text" />')).toBe('<br>\n<input type="text">\n');
+    expect(format('<br/>\n<input type="text" />')).toBe('<br>\n\n<input type="text">\n');
   });
 
   it('joins hard-wrapped text into one line', () => {
@@ -103,7 +105,7 @@ describe('formatHtml', () => {
   });
 
   it('keeps a block body glued to } when the source had no whitespace there', () => {
-    expect(format('@if (a) {\n<b>x</b>\n<i>y</i>}')).toBe('@if (a) {\n  <b>x</b>\n  <i>y</i>}\n');
+    expect(format('@if (a) {\n<b>x</b>\n<i>y</i>}')).toBe('@if (a) {\n  <b>x</b>\n\n  <i>y</i>}\n');
   });
 
   it('keeps pre, comments and entities as written', () => {
@@ -118,6 +120,58 @@ describe('formatHtml', () => {
   it('keeps multi-line attribute values verbatim', () => {
     const source = '<div\n  class="a"\n  [ngClass]="{\n    x: y,\n  }"\n>\n  z\n</div>\n';
     expect(format(source)).toBe(source);
+  });
+
+  it('puts a blank line between sibling elements and blocks on separate lines', () => {
+    const source = [
+      '<div>',
+      '<span class="label">{{ item.name }}</span>',
+      '<span>{{ item.value }}</span>',
+      '@if (a) {',
+      '<b>x</b>',
+      '} @else {',
+      '<i>y</i>',
+      '}',
+      '<!-- note -->',
+      '<p>z</p>',
+      '@let total = a + b;',
+      '@let count = c;',
+      '<b>a</b> <i>b</i><i>c</i>',
+      '</div>',
+    ].join('\n');
+    expect(format(source)).toBe([
+      '<div>',
+      '  <span class="label">{{ item.name }}</span>',
+      '',
+      '  <span>{{ item.value }}</span>',
+      '',
+      '  @if (a) {',
+      '    <b>x</b>',
+      '  } @else {',
+      '    <i>y</i>',
+      '  }',
+      '  <!-- note -->',
+      '  <p>z</p>',
+      '  @let total = a + b;',
+      '  @let count = c;',
+      '  <b>a</b> <i>b</i><i>c</i>',
+      '</div>',
+      '',
+    ].join('\n'));
+  });
+
+  it('puts a blank line before an element that splits onto its own line', () => {
+    expect(format('<span>a</span> <button type="button" class="x">b</button>')).toBe([
+      '<span>a</span>',
+      '',
+      '<button',
+      '  type="button"',
+      '  class="x"',
+      '>',
+      '  b',
+      '</button>',
+      '',
+    ].join('\n'));
   });
 
   it('is idempotent', () => {

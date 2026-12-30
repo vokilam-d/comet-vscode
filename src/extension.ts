@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { clearConfigCache, defaultConfig, loadConfig } from './format/config';
 import { format } from './format/index';
 import type { LineRange } from './format/index';
+import { registerPackages } from './packages/provider';
 import { formatSettings, setting } from './settings';
 import { registerStyles } from './styles/providers';
 
@@ -60,6 +61,7 @@ export function activate(context: vscode.ExtensionContext): void {
     output,
     watcher,
     registerStyles(output),
+    registerPackages(),
     vscode.languages.registerDocumentFormattingEditProvider(SELECTOR, {
       provideDocumentFormattingEdits: document => provide(document),
     }),

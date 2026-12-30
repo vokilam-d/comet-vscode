@@ -6,7 +6,8 @@ Editor tools for the Comet repositories:
 - **selector usages**: `Ctrl+Click` a CSS selector to go to the elements it can match, with their number above each selector;
 - **rules of a class**: `Ctrl+Click` or hover a class in a template to see the rules that apply to it;
 - **class and id suggestions** in templates, from the stylesheets that reach them;
-- **CSS variables**: go to definition, references, completion and color previews, across every stylesheet the project loads.
+- **CSS variables**: go to definition, references, completion and color previews, across every stylesheet the project loads;
+- **package.json**: `Ctrl+Click` a dependency to open that package's own `package.json`.
 
 ## Install
 
@@ -78,6 +79,7 @@ Every feature has a VS Code setting, for the user, a workspace or a folder. A ch
 | `comet.cssVariables.completion` | `true`, `false` | `true` | Suggestions for the variables of other files. |
 | `comet.cssVariables.colors` | `true`, `false` | `true` | Color previews next to `var(--x)`. |
 | `comet.cssVariables.packages` | `true`, `false` | `true` | Also reads the variables of the package stylesheets that the project loads. |
+| `comet.packageJson.goToDefinition` | `true`, `false` | `true` | `Ctrl+Click` on a dependency in `package.json` opens that package's `package.json`. |
 
 Color previews also follow VS Code's `editor.colorDecorators`, and the number of usages follows `editor.codeLens`. With every setting of this table that is `true` set to `false`, Comet reads no project files.
 
@@ -223,6 +225,10 @@ In a stylesheet, `var(` or `--` in a value completes the variables declared in o
 Variables come from the project's stylesheets, Sass maps with `--x` keys, `[style.--x]` and `setProperty()`, and the package stylesheets that the project imports or lists in `angular.json` or `project.json`. Values are followed through other CSS and Sass variables. Hex, named, `rgb()`, `hsl()` and `oklch()` colors get a preview.
 
 VS Code completes the variables of the current file itself. It also repeats, without a value, the ones the file already uses.
+
+## package.json
+
+`Ctrl+Click` (or **Go to Definition**) on a package name under `dependencies`, `devDependencies`, `peerDependencies`, `peerDependenciesMeta` or `optionalDependencies` opens the `package.json` of the installed package, which shows its exact version. It is looked for as Node does: in the nearest `node_modules`, then further up, so it works in monorepos and from one package's `package.json` to the next. A linked workspace package opens where its source is. A package that is not installed has nothing to open.
 
 ## What it reads
 

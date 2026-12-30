@@ -1,8 +1,8 @@
 {
   "name": "comet-vscode",
   "displayName": "Comet Tools",
-  "description": "Editor tools for the Comet repositories: a formatter for Angular templates and TypeScript that follows the repository's oxlint rules and conventions, navigation between templates and the CSS rules that apply to them, class and id suggestions, and navigation and completion of CSS variables.",
-  "version": "1.0.0",
+  "description": "Editor tools for the Comet repositories: a formatter for Angular templates and TypeScript that follows the repository's oxlint rules and conventions, navigation between templates and the CSS rules that apply to them, class and id suggestions, navigation and completion of CSS variables, and navigation between package.json files.",
+  "version": "1.1.0",
   "publisher": "vokilam",
   "license": "UNLICENSED",
   "repository": {
@@ -21,7 +21,8 @@
     "onLanguage:typescript",
     "onLanguage:css",
     "onLanguage:scss",
-    "onLanguage:less"
+    "onLanguage:less",
+    "onLanguage:json"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -190,6 +191,12 @@
           "default": true,
           "scope": "resource",
           "description": "Read CSS variables from the package stylesheets that the project loads too."
+        },
+        "comet.packageJson.goToDefinition": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Go from a dependency in package.json to the package.json of that package."
         }
       }
     }

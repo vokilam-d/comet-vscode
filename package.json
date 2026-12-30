@@ -1,8 +1,8 @@
 {
   "name": "comet-vscode",
   "displayName": "Comet Tools",
-  "description": "Editor tools for the Comet repositories: a formatter for Angular templates and TypeScript that follows the repository's oxlint rules and conventions.",
-  "version": "0.1.4",
+  "description": "Editor tools for the Comet repositories: a formatter for Angular templates and TypeScript that follows the repository's oxlint rules and conventions, and navigation from a CSS selector to its usages.",
+  "version": "0.2.0",
   "publisher": "vokilam",
   "license": "UNLICENSED",
   "repository": {
@@ -13,11 +13,15 @@
     "vscode": "^1.100.0"
   },
   "categories": [
-    "Formatters"
+    "Formatters",
+    "Other"
   ],
   "activationEvents": [
     "onLanguage:html",
-    "onLanguage:typescript"
+    "onLanguage:typescript",
+    "onLanguage:css",
+    "onLanguage:scss",
+    "onLanguage:less"
   ],
   "main": "./dist/extension.js",
   "contributes": {

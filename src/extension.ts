@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { clearConfigCache, defaultConfig, loadConfig } from './format/config';
 import { format } from './format/index';
 import type { LineRange } from './format/index';
+import { registerSelectorUsages } from './usages/provider';
 
 const SELECTOR: vscode.DocumentSelector = [
   { language: 'html', scheme: 'file' },
@@ -56,6 +57,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     output,
     watcher,
+    registerSelectorUsages(output),
     vscode.languages.registerDocumentFormattingEditProvider(SELECTOR, {
       provideDocumentFormattingEdits: document => provide(document),
     }),

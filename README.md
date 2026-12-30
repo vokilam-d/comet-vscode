@@ -1,6 +1,9 @@
 # comet-vscode
 
-Editor tools for the Comet repositories. It holds one tool so far: a formatter for Angular templates (`.html`) and TypeScript (`.ts`). It follows the repository's `.oxlintrc.json` and covers what Prettier cannot.
+Editor tools for the Comet repositories:
+
+- a **formatter** for Angular templates (`.html`) and TypeScript (`.ts`). It follows the repository's `.oxlintrc.json` and covers what Prettier cannot;
+- **selector usages**: `Ctrl+Click` a CSS selector to go to the elements it can match.
 
 ## Install
 
@@ -90,11 +93,31 @@ A file is changed only when the result is safe to keep; otherwise the formatter 
 - **HTML**: `src/format/html.ts` prints the parsed template; add the rule to the printer and a case to `html.spec.ts`.
 - **TypeScript**: a rule that `@stylistic` has goes in the config. A rule it lacks is a pass in `src/format/ts.ts` (added to `PASSES`) that returns edited text, with a case in `ts.spec.ts`.
 
+## Selector usages
+
+`Ctrl+Click` (or **Go to Definition**, **Peek Definition**) on a class, id or element name in a `.css`, `.scss` or `.less` selector goes to its usages: straight there when there is one, a peek list when there are more. `&-suffix` and nested rules are resolved to the full name.
+
+Where it looks depends on what the stylesheet can reach:
+
+| Selector | Searched |
+| --- | --- |
+| in a component's stylesheet | that component's template and class, and the host classes of the components and directives in the template |
+| `:host(.x)`, `:host.x` | the component's `host` metadata, and its element in other templates |
+| after `::ng-deep`, or in `:host-context()` | the whole workspace folder |
+| in a partial | every component that loads it through `@use`, `@forward` or `@import`; the whole folder when a global stylesheet loads it too |
+| in a global stylesheet, or a component with `ViewEncapsulation.None` | the whole workspace folder |
+
+A stylesheet is global when no component and no other stylesheet loads it, as with `styles.scss`.
+
+It finds `class`, `[class.x]`, `[class]`, `[ngClass]`, `routerLinkActive`, inputs such as `panelClass`, `id`, `host` metadata, `@HostBinding`, `classList` and `Renderer2`, in template files and inline templates. A partly computed name matches by its fixed start: `btn-{{ size }}` is a usage of `.btn-small`. When none of these has a class, two weaker matches are tried: any string with that name in the TypeScript code, then the element of the same name (`<mat-icon>` for `.mat-icon`).
+
+Limits: it matches the one name under the cursor, not the whole selector, so `.card .title` lists every `title` in reach. Inline `styles`, attribute selectors and `.sass` files are not covered. Test files, `node_modules`, `dist`, `coverage` and dot folders are left out.
+
 ## Development
 
 | Script | |
 | --- | --- |
 | `build` / `watch` | Bundle `src/extension.ts` into `dist/extension.js` with esbuild. |
-| `test` | Vitest specs in `src/format/`. |
+| `test` | Vitest specs in `src/`. |
 | `typecheck` | `tsc --noEmit`. |
 | `package` | Build minified (`vscode:prepublish`) and create `comet-vscode-<version>.vsix`. |

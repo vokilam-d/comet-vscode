@@ -1,8 +1,21 @@
 {
   "name": "comet-vscode",
-  "displayName": "Comet Tools",
-  "description": "Editor tools for the Comet repositories: a formatter for Angular templates and TypeScript that follows the repository's oxlint rules and conventions, navigation between templates and the CSS rules that apply to them, class and id suggestions, navigation and completion of CSS variables, and navigation between package.json files.",
-  "version": "1.1.0",
+  "displayName": "Comet DevEx",
+  "icon": "icon.png",
+  "description": "Opinionated developer-experience tools for TypeScript and Angular: a formatter for TypeScript and Angular templates that picks up the repository's oxlint rules and covers what Prettier cannot, Ctrl+Click between CSS selectors and the elements they match, class and id suggestions, CSS variable navigation with color previews, and Ctrl+Click from a dependency to its package.json.",
+  "keywords": [
+    "angular",
+    "formatter",
+    "template",
+    "css",
+    "scss",
+    "css variables",
+    "oxlint",
+    "stylistic",
+    "go to definition",
+    "package.json"
+  ],
+  "version": "1.1.1",
   "publisher": "vokilam",
   "license": "UNLICENSED",
   "repository": {

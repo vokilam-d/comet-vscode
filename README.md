@@ -1,8 +1,8 @@
-# comet-vscode
+# Comet DevEx
 
-Editor tools for the Comet repositories:
+Opinionated developer-experience tools for TypeScript and Angular projects. Each feature has its own setting, so you can turn off any you don't want:
 
-- a **formatter** for Angular templates (`.html`) and TypeScript (`.ts`). It follows the repository's `.oxlintrc.json` and covers what Prettier cannot;
+- a **formatter** for TypeScript (`.ts`) and Angular templates (`.html`) with a strict house style. It picks up the repository's `.oxlintrc.json` and covers what Prettier cannot;
 - **selector usages**: `Ctrl+Click` a CSS selector to go to the elements it can match, with their number above each selector;
 - **rules of a class**: `Ctrl+Click` or hover a class in a template to see the rules that apply to it;
 - **class and id suggestions** in templates, from the stylesheets that reach them;
@@ -11,7 +11,7 @@ Editor tools for the Comet repositories:
 
 ## Install
 
-From the Marketplace: [vokilam.comet-vscode](https://marketplace.visualstudio.com/items?itemName=vokilam.comet-vscode), or **Extensions** → search "Comet Tools".
+From the Marketplace: [vokilam.comet-vscode](https://marketplace.visualstudio.com/items?itemName=vokilam.comet-vscode), or **Extensions** → search "Comet DevEx".
 
 From a local build:
 
@@ -45,7 +45,7 @@ What follows is the default; see [Configuration](#configuration) to change it.
 - content at +2 inside elements and `@if` / `@for` / `@switch` blocks, closing tags aligned to opening ones;
 - content of a split tag starts on its own line;
 - sibling elements and blocks on separate lines get a blank line between them; a comment stays attached to the tag below it, consecutive `@let` lines stay together, and siblings on one line are left on one line;
-- empty components self-close (`<cmt-foo />`);
+- empty components self-close (`<app-foo />`);
 - text is never wrapped across lines.
 
 **TypeScript**:
@@ -92,7 +92,7 @@ Color previews also follow VS Code's `editor.colorDecorators`, and the number of
 | `comet.format.printWidth` | number of characters | `120` | Line width of TypeScript. HTML has none. |
 | `comet.format.inlineAttributes` | attribute names; a trailing `*` matches a prefix | `["for", "id", "aria-*", "role"]` | HTML attributes that do not count towards `maxInlineAttributes`. Replaces the default list. |
 | `comet.format.maxInlineAttributes` | number, at least 0 | `1` | How many attributes a tag can have before they go one per line. |
-| `comet.format.selfClose` | `true`, `false` | `true` | Writes empty components as `<cmt-foo />`. |
+| `comet.format.selfClose` | `true`, `false` | `true` | Writes empty components as `<app-foo />`. |
 | `comet.format.blankLines` | `true`, `false` | `true` | Blank line between sibling elements and blocks on separate lines. |
 | `comet.format.lifecycleOrder` | `true`, `false` | `true` | Orders Angular lifecycle hooks and puts them before the first method. |
 | `comet.format.arrowBodies` | `true`, `false` | `true` | Joins the body of an arrow function with its arrow, or gives it braces when it does not fit. |
@@ -107,7 +107,7 @@ The formatter reads files of the repository too, so that everyone gets the same 
 4. `.cmt-format.json`;
 5. `.editorconfig`.
 
-**`.cmt-format.json`** can hold every `comet.format.*` setting apart from `enable`, without the prefix. All keys are optional, and comments are allowed. These are the defaults, whose rules are comet-web-admin's plus single quotes and trailing commas:
+**`.cmt-format.json`** can hold every `comet.format.*` setting apart from `enable`, without the prefix. All keys are optional, and comments are allowed. These are the defaults:
 
 ```json
 {

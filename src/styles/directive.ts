@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import ts from 'typescript';
-import { attributeNames, literalNames } from './names';
+import { attributeNames, literalNames, takesAnyClass } from './names';
 import type { Name } from './names';
 
 /** A component or directive class. */
@@ -14,6 +14,8 @@ export interface Directive {
   unscoped: boolean;
   /** Classes and ids set on the host element. */
   hostNames: Name[];
+  /** Some of the host's classes are computed, so `hostNames` may lack them. */
+  anyHostClass: boolean;
 }
 
 export interface ScriptFile {
@@ -44,9 +46,9 @@ export function parseScript(file: string, text: string): ScriptFile {
   return script;
 }
 
-/** Every string literal that could hold a class or id; the caller decides whether that is evidence enough. */
-export function scriptStrings(file: string, text: string, kind: 'class' | 'id'): Name[] {
-  return literalNames(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true), kind);
+/** The words of every string literal that could be a class or an id; the caller decides whether that is evidence. */
+export function scriptStrings(file: string, text: string): Name[] {
+  return literalNames(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true), 'class');
 }
 
 function setsClass(callee: ts.Expression): boolean {
@@ -81,35 +83,42 @@ function directive(file: string, node: ts.ClassDeclaration, metadata: ts.ObjectL
       ...(styleUrls && ts.isArrayLiteralExpression(styleUrls) ? styleUrls.elements.flatMap(resolve) : []),
     ],
     unscoped: /\bViewEncapsulation\.None\b/.test(properties.get('encapsulation')?.getText() ?? ''),
-    hostNames: hostNames(node, properties.get('host')),
+    ...hostClasses(node, properties.get('host')),
   };
 }
 
-function hostNames(node: ts.ClassDeclaration, host: ts.Expression | undefined): Name[] {
-  const names: Name[] = [];
+function hostClasses(
+  node: ts.ClassDeclaration,
+  host: ts.Expression | undefined,
+): Pick<Directive, 'hostNames' | 'anyHostClass'> {
+  const hostNames: Name[] = [];
+  let anyHostClass = false;
   if (host && ts.isObjectLiteralExpression(host)) {
     for (const property of host.properties) {
       if (!ts.isPropertyAssignment(property) || !ts.isStringLiteralLike(property.initializer)) {
         continue;
       }
-      const quote = ts.isStringLiteral(property.name) ? 1 : 0;
-      names.push(...attributeNames(
-        ts.isStringLiteral(property.name) ? property.name.text : property.name.getText(),
-        property.name.getStart() + quote,
-        property.initializer.getText().slice(1, -1),
-        property.initializer.getStart() + 1,
-      ));
+      const quoted = ts.isStringLiteral(property.name);
+      const attribute = quoted ? property.name.text : property.name.getText();
+      const value = property.initializer.getText().slice(1, -1);
+      const nameStart = property.name.getStart() + (quoted ? 1 : 0);
+      hostNames.push(...attributeNames(attribute, nameStart, value, property.initializer.getStart() + 1));
+      anyHostClass ||= takesAnyClass(attribute, value);
     }
   }
   for (const member of node.members) {
     const binding = decoratorArgument(member, 'HostBinding');
-    if (binding && ts.isStringLiteralLike(binding) && binding.text.startsWith('class.')) {
+    if (!binding || !ts.isStringLiteralLike(binding)) {
+      continue;
+    }
+    anyHostClass ||= takesAnyClass(`[${binding.text}]`, '');
+    if (binding.text.startsWith('class.')) {
       const text = binding.text.slice('class.'.length);
       const start = binding.getStart() + 1 + 'class.'.length;
-      names.push({ kind: 'class', text, start, end: start + text.length });
+      hostNames.push({ kind: 'class', text, start, end: start + text.length });
     }
   }
-  return names;
+  return { hostNames, anyHostClass };
 }
 
 function decoratorArgument(node: ts.Node, name: string): ts.Expression | undefined {

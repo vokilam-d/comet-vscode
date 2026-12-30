@@ -1,10 +1,12 @@
 import { Block, CssSelector, Element, Expansion, HtmlParser } from '@angular/compiler';
 import type { Node } from '@angular/compiler';
-import { attributeNames } from './names';
+import { attributeNames, takesAnyClass } from './names';
 import type { Name } from './names';
 
 export interface TemplateElement {
   names: Name[];
+  /** Some of its classes are computed, so `names` may lack them. */
+  anyClass: boolean;
   /** What directive selectors are matched against. */
   selector: CssSelector;
 }
@@ -37,16 +39,18 @@ function templateElement(el: Element, text: string, offset: number): TemplateEle
   const tagStart = offset + el.startSourceSpan.start.offset + 1;
   const names: Name[] = [{ kind: 'tag', text: tag, start: tagStart, end: tagStart + tag.length }];
   const selector = new CssSelector();
+  let anyClass = false;
   selector.setElement(tag);
   for (const attr of el.attrs) {
     // The source text, because the parsed value has its line breaks and entities replaced.
     const valueStart = attr.valueSpan?.start.offset ?? 0;
     const value = attr.valueSpan ? text.slice(valueStart, attr.valueSpan.end.offset) : '';
     names.push(...attributeNames(attr.name, offset + attr.sourceSpan.start.offset, value, offset + valueStart));
+    anyClass ||= takesAnyClass(attr.name, value);
     selector.addAttribute(attr.name.replace(/^\*|[[\]()]/g, ''), attr.value);
     if (attr.name === 'class') {
       attr.value.split(/\s+/).filter(Boolean).forEach(name => selector.addClassName(name));
     }
   }
-  return { names, selector };
+  return { names, anyClass, selector };
 }

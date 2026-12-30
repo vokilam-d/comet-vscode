@@ -33,14 +33,14 @@ interface Context {
   maxLenConfig: Linter.Config[];
 }
 
-type Pass = [name: string, run: (text: string, ctx: Context) => string];
+type Pass = [name: string, run: (text: string, ctx: Context) => string, enabled: (config: FormatConfig) => boolean];
 
 const PASSES: Pass[] = [
-  ['lifecycle order', lifecycleOrder],
-  ['arrow bodies', arrowBodies],
-  ['long lines', longLines],
-  ['arrow bodies', arrowBodies],
-  ['stylistic', stylistic],
+  ['lifecycle order', lifecycleOrder, config => config.lifecycleOrder],
+  ['arrow bodies', arrowBodies, config => config.arrowBodies],
+  ['long lines', longLines, config => config.splitLongLines],
+  ['arrow bodies', arrowBodies, config => config.arrowBodies],
+  ['stylistic', stylistic, () => true],
 ];
 
 /** `reorder: false` leaves class members where they are, so every edit stays near the code it formats. */
@@ -51,7 +51,8 @@ export function formatTs(source: string, filePath: string, config: FormatConfig,
     return { error: `${filePath} has syntax errors` };
   }
   const ctx = context(config);
-  const passes = reorder ? PASSES : PASSES.filter(([name]) => name !== 'lifecycle order');
+  const reorders = reorder && config.lifecycleOrder;
+  const passes = PASSES.filter(([name, , enabled]) => enabled(config) && (reorders || name !== 'lifecycle order'));
 
   const first = runPasses(text, ctx, passes);
   if ('error' in first) {
@@ -71,7 +72,7 @@ export function formatTs(source: string, filePath: string, config: FormatConfig,
   if (diagnostics(after).length) {
     return { error: 'formatted output has syntax errors' };
   }
-  const reordered = reorder ? parse(lifecycleOrder(text, ctx)) : before;
+  const reordered = reorders ? parse(lifecycleOrder(text, ctx)) : before;
   if (tokens(reordered).sort().join('\n') !== tokens(before).sort().join('\n')) {
     return { error: 'the lifecycle order pass changed the tokens' };
   }

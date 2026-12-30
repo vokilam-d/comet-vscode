@@ -57,7 +57,7 @@ export function formatHtml(source: string, filePath: string, config: FormatConfi
   }
 
   const unit = ' '.repeat(config.indent);
-  const printer = new Printer(unit, config.inlineAttributes);
+  const printer = new Printer(unit, config);
   const lines = layout(printer.items(tree.nodes));
   const output = lines.map(line => (line.startsWith(RAW) ? line.slice(1) : line.trimEnd())).join('\n') + '\n';
 
@@ -86,7 +86,7 @@ export function parse(text: string, filePath: string): { nodes: Node[] } | { err
 class Printer {
   constructor(
     private readonly unit: string,
-    private readonly inlineAttributes: string[],
+    private readonly config: FormatConfig,
   ) {}
 
   items(nodes: Node[]): Item[] {
@@ -106,7 +106,7 @@ class Printer {
       }
       const block = node instanceof Block || node instanceof LetDeclaration;
       const connected = node instanceof Block && previous instanceof Block && CONNECTED_BLOCKS.has(node.name);
-      const spaced = node instanceof Element || node instanceof Block;
+      const spaced = this.config.blankLines && (node instanceof Element || node instanceof Block);
       items.push({ sep: pending, lines: this.node(node), block, spaced, connected });
       pending = '';
       previous = node;
@@ -131,7 +131,7 @@ class Printer {
   }
 
   private isInlineAttribute(name: string): boolean {
-    return this.inlineAttributes.some(pattern => (
+    return this.config.inlineAttributes.some(pattern => (
       pattern.endsWith('*') ? name.startsWith(pattern.slice(0, -1)) : name === pattern
     ));
   }
@@ -143,12 +143,13 @@ class Printer {
     const name = /^<([^\s/>]+)/.exec(el.startSourceSpan.toString())![1];
     const empty = el.children.every(child => child instanceof Text && ONLY_WS.test(child.value));
     const isVoid = getHtmlTagDefinition(el.name).isVoid;
-    const selfClose = el.isSelfClosing || (empty && (name.includes('-') || SELF_CLOSING.has(name)));
+    const selfClose = el.isSelfClosing
+      || (this.config.selfClose && empty && (name.includes('-') || SELF_CLOSING.has(name)));
 
     const attrs = el.attrs.map(attr => attr.sourceSpan.toString());
     const counted = el.attrs.filter(attr => !this.isInlineAttribute(attr.name)).length;
     const verbatimTag = el.comments.length > 0 || el.directives.length > 0;
-    const multiAttr = !verbatimTag && counted >= 2;
+    const multiAttr = !verbatimTag && counted > this.config.maxInlineAttributes;
 
     let open: string[];
     if (verbatimTag) {

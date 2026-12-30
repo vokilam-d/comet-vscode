@@ -1,4 +1,5 @@
 import { defaultConfig } from './config';
+import type { FormatConfig } from './config';
 import { formatTs } from './ts';
 
 function format(source: string): string {
@@ -160,5 +161,27 @@ describe('formatTs', () => {
 
   it('refuses files with syntax errors', () => {
     expect(formatTs('const = ;', 'test.ts', defaultConfig)).toHaveProperty('error');
+  });
+});
+
+describe('TypeScript options', () => {
+  const run = (source: string, options: Partial<FormatConfig>): unknown => {
+    return formatTs(source, 'test.ts', { ...defaultConfig, ...options });
+  };
+
+  it('can switch off each pass', () => {
+    const hooks = 'class A {\n  run(): void {}\n\n  ngOnInit(): void {}\n}\n';
+    expect(run(hooks, { lifecycleOrder: true })).not.toEqual({ text: hooks });
+    expect(run(hooks, { lifecycleOrder: false })).toEqual({ text: hooks });
+
+    const arrow = 'const f = (a: number): number =>\n  a + 1;\n';
+    expect(run(arrow, { arrowBodies: true })).not.toEqual({ text: arrow });
+    expect(run(arrow, { arrowBodies: false })).toEqual({ text: arrow });
+
+    const long = `run(${Array.from({ length: 20 }, (_, i) => `argument${i}`).join(', ')});\n`;
+    expect(run(long, { splitLongLines: true })).not.toEqual({ text: long });
+    expect(run(long, { splitLongLines: false })).toEqual({ text: long });
+
+    expect(run('const a = "x"\n', { stylistic: {} })).toEqual({ text: 'const a = "x"\n' });
   });
 });

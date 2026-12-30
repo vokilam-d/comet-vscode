@@ -1,4 +1,5 @@
 import { defaultConfig } from './config';
+import type { FormatConfig } from './config';
 import { formatHtml } from './html';
 
 function format(source: string): string {
@@ -183,5 +184,22 @@ describe('formatHtml', () => {
   it('refuses documents and broken markup', () => {
     expect(formatHtml('<!doctype html><p>x</p>', 'test.html', defaultConfig)).toHaveProperty('error');
     expect(formatHtml('<div><span></div>', 'test.html', defaultConfig)).toHaveProperty('error');
+  });
+});
+
+describe('HTML options', () => {
+  const run = (source: string, options: Partial<FormatConfig>): unknown => {
+    return formatHtml(source, 'test.html', { ...defaultConfig, ...options });
+  };
+
+  it('can allow more attributes on the tag line', () => {
+    const text = '<p a="1" b="2">x</p>\n';
+    expect(run(text, { maxInlineAttributes: 2 })).toEqual({ text });
+    expect(run('<p a="1">x</p>\n', { maxInlineAttributes: 0 })).toEqual({ text: '<p\n  a="1"\n>\n  x\n</p>\n' });
+  });
+
+  it('can leave empty components and sibling elements as they are', () => {
+    const text = '<app-a></app-a>\n<app-b />\n';
+    expect(run(text, { selfClose: false, blankLines: false })).toEqual({ text });
   });
 });

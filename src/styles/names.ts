@@ -27,6 +27,13 @@ export function nameMatches(name: Name, kind: NameKind, text: string): boolean {
     && (name.text === text || (/[\w-][-_]$/.test(name.text) && text.startsWith(name.text)));
 }
 
+/** Whether the attribute can set classes that are not written in it, as `[class]="classes()"` does. */
+export function takesAnyClass(attribute: string, value: string): boolean {
+  // An object literal lists its classes: `{ active: isActive() }`.
+  return (/^\[(?:class|className|ngClass|attr\.class)\]$/.test(attribute) && !/^\s*\{/.test(value))
+    || (attribute === 'class' && value.includes('{{'));
+}
+
 /** Names in one attribute or binding, of a template element or of `host` metadata. */
 export function attributeNames(attribute: string, nameStart: number, value: string, valueStart: number): Name[] {
   const bound = /^\[(.*)\]$/.exec(attribute);

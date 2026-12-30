@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 import { clearConfigCache, defaultConfig, loadConfig } from './format/config';
 import { format } from './format/index';
 import type { LineRange } from './format/index';
-import { registerSelectorUsages } from './usages/provider';
+import { formatSettings, setting } from './settings';
+import { registerStyles } from './styles/providers';
 
 const SELECTOR: vscode.DocumentSelector = [
   { language: 'html', scheme: 'file' },
@@ -15,7 +16,7 @@ export function activate(context: vscode.ExtensionContext): void {
   output.info(`Comet ${context.extension.packageJSON.version} activated`);
 
   const provide = (document: vscode.TextDocument, range?: vscode.Range): vscode.TextEdit[] => {
-    if (!vscode.workspace.getConfiguration('comet.format', document).get<boolean>('enable', true)) {
+    if (!setting(document, 'format.enable', true)) {
       return [];
     }
     const lines: LineRange | undefined = range && {
@@ -26,7 +27,8 @@ export function activate(context: vscode.ExtensionContext): void {
     const started = performance.now();
     let result: ReturnType<typeof format>;
     try {
-      result = format(document.getText(), document.fileName, loadConfig(document.fileName), lines);
+      const config = loadConfig(document.fileName, formatSettings(document));
+      result = format(document.getText(), document.fileName, config, lines);
     } catch (error) {
       output.error(`${document.fileName}:`, error);
       vscode.window.setStatusBarMessage('$(warning) Comet failed on this file; see the Comet output', 5000);
@@ -57,7 +59,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     output,
     watcher,
-    registerSelectorUsages(output),
+    registerStyles(output),
     vscode.languages.registerDocumentFormattingEditProvider(SELECTOR, {
       provideDocumentFormattingEdits: document => provide(document),
     }),

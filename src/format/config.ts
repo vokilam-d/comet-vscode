@@ -7,6 +7,18 @@ export interface FormatConfig {
   printWidth: number;
   /** Attributes left out of the "two or more attributes go one per line" count; a trailing `*` matches a prefix. */
   inlineAttributes: string[];
+  /** How many attributes a tag can have before they go one per line. */
+  maxInlineAttributes: number;
+  /** Writes an empty component as `<app-foo />`. */
+  selfClose: boolean;
+  /** Puts a blank line between sibling elements and blocks on separate lines. */
+  blankLines: boolean;
+  /** Orders Angular lifecycle hooks and puts them before the first method. */
+  lifecycleOrder: boolean;
+  /** Joins an arrow function's body with its `=>`, or gives it braces when it does not fit. */
+  arrowBodies: boolean;
+  /** Splits a long call, parameter list, array, object or expression over several lines. */
+  splitLongLines: boolean;
   /** `@stylistic/*` rules in ESLint form, keyed by full rule name. */
   stylistic: Record<string, unknown>;
 }
@@ -25,6 +37,12 @@ export const defaultConfig: FormatConfig = {
   indent: 2,
   printWidth: 120,
   inlineAttributes: ['for', 'id', 'aria-*', 'role'],
+  maxInlineAttributes: 1,
+  selfClose: true,
+  blankLines: true,
+  lifecycleOrder: true,
+  arrowBodies: true,
+  splitLongLines: true,
   stylistic: {
     '@stylistic/max-len': ['error', { code: 120, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreComments: true }],
     '@stylistic/array-bracket-newline': ['error', 'consistent'],
@@ -57,55 +75,79 @@ export const defaultConfig: FormatConfig = {
   },
 };
 
+const INDENT = '@stylistic/indent';
+const MAX_LEN = '@stylistic/max-len';
+
 const cache = new Map<string, FormatConfig>();
 
 export function clearConfigCache(): void {
   cache.clear();
 }
 
-/** Built-in defaults, then `.oxlintrc.json`, then `.cmt-format.json`, then `.editorconfig`; later wins. */
-export function loadConfig(filePath: string): FormatConfig {
+/** Built-in defaults, then `settings`, `.oxlintrc.json`, `.cmt-format.json` and `.editorconfig`; later wins. */
+export function loadConfig(filePath: string, settings: Partial<FormatConfig> = {}): FormatConfig {
   const dir = path.dirname(path.resolve(filePath));
   const ext = path.extname(filePath);
-  const key = `${dir}|${ext}`;
+  const key = `${dir}|${ext}|${JSON.stringify(settings)}`;
   const cached = cache.get(key);
   if (cached) {
     return cached;
   }
 
-  const config: FormatConfig = { ...defaultConfig, stylistic: { ...defaultConfig.stylistic } };
+  let config = withOptions(defaultConfig, settings);
 
   const oxlint = readJsonc(findUp(dir, '.oxlintrc.json'));
   const rules = oxlint?.rules as Record<string, unknown> | undefined;
   if (rules) {
     const stylistic = Object.fromEntries(Object.entries(rules).filter(([name]) => name.startsWith('@stylistic/')));
     if (Object.keys(stylistic).length) {
-      config.stylistic = { ...formatterRules, ...stylistic };
+      const kept = Object.entries(config.stylistic).filter(([name]) => name in formatterRules);
+      config = withOptions(config, { stylistic: { ...Object.fromEntries(kept), ...stylistic } });
     }
   }
-  applyStylisticSizes(config);
 
-  const own = readJsonc(findUp(dir, '.cmt-format.json')) as Partial<FormatConfig> | undefined;
-  Object.assign(config, own);
+  config = withOptions(config, readJsonc(findUp(dir, '.cmt-format.json')) ?? {});
 
   const editorConfigPath = findUp(dir, '.editorconfig');
   if (editorConfigPath) {
-    Object.assign(config, readEditorConfig(fs.readFileSync(editorConfigPath, 'utf8'), ext));
+    config = withOptions(config, readEditorConfig(fs.readFileSync(editorConfigPath, 'utf8'), ext));
   }
 
   cache.set(key, config);
   return config;
 }
 
-function applyStylisticSizes(config: FormatConfig): void {
-  const indent = config.stylistic['@stylistic/indent'];
-  if (Array.isArray(indent) && typeof indent[1] === 'number') {
-    config.indent = indent[1];
+/**
+ * The config with `options` over it. The indent and the line width exist both as an option and in a `@stylistic` rule:
+ * the one that `options` sets also sets the other, and the option wins when it sets both.
+ */
+function withOptions(config: FormatConfig, options: Partial<FormatConfig>): FormatConfig {
+  const result: FormatConfig = { ...config, ...options };
+  const indentRule = result.stylistic[INDENT];
+  const widthRule = result.stylistic[MAX_LEN];
+  if (options.indent !== undefined) {
+    result.stylistic = withRuleOption(result.stylistic, INDENT, options.indent);
+  } else if (options.stylistic && Array.isArray(indentRule) && typeof indentRule[1] === 'number') {
+    result.indent = indentRule[1];
   }
-  const maxLen = config.stylistic['@stylistic/max-len'];
-  if (Array.isArray(maxLen) && typeof maxLen[1]?.code === 'number') {
-    config.printWidth = maxLen[1].code;
+  if (options.printWidth !== undefined) {
+    const current = Array.isArray(widthRule) && typeof widthRule[1] === 'object' ? widthRule[1] : {};
+    result.stylistic = withRuleOption(result.stylistic, MAX_LEN, { ...current, code: options.printWidth });
+  } else if (options.stylistic && Array.isArray(widthRule)) {
+    const code = typeof widthRule[1] === 'object' ? widthRule[1].code : widthRule[1];
+    result.printWidth = typeof code === 'number' ? code : result.printWidth;
   }
+  return result;
+}
+
+/** Sets the first option of a rule, unless the rule is missing. */
+function withRuleOption(rules: Record<string, unknown>, name: string, option: unknown): Record<string, unknown> {
+  const rule = rules[name];
+  if (rule === undefined) {
+    return rules;
+  }
+  const [severity, , ...rest] = Array.isArray(rule) ? rule : [rule];
+  return { ...rules, [name]: [severity, option, ...rest] };
 }
 
 function findUp(dir: string, name: string): string | undefined {

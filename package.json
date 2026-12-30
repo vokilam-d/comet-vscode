@@ -1,8 +1,8 @@
 {
   "name": "comet-vscode",
   "displayName": "Comet Tools",
-  "description": "Editor tools for the Comet repositories: a formatter for Angular templates and TypeScript that follows the repository's oxlint rules and conventions, and navigation from a CSS selector to its usages.",
-  "version": "0.2.0",
+  "description": "Editor tools for the Comet repositories: a formatter for Angular templates and TypeScript that follows the repository's oxlint rules and conventions, navigation between templates and the CSS rules that apply to them, class and id suggestions, and navigation and completion of CSS variables.",
+  "version": "1.0.0",
   "publisher": "vokilam",
   "license": "UNLICENSED",
   "repository": {
@@ -31,8 +31,165 @@
         "comet.format.enable": {
           "type": "boolean",
           "default": true,
+          "scope": "language-overridable",
+          "description": "Format HTML templates and TypeScript files when Comet is the default formatter. Can be set per language."
+        },
+        "comet.format.indent": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 2,
           "scope": "resource",
-          "description": "Format HTML templates and TypeScript files when Comet is the default formatter."
+          "description": "Number of spaces per indent. The repository's .oxlintrc.json, .cmt-format.json and .editorconfig win over it."
+        },
+        "comet.format.printWidth": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 120,
+          "scope": "resource",
+          "description": "Line width of TypeScript. The repository's .oxlintrc.json, .cmt-format.json and .editorconfig win over it."
+        },
+        "comet.format.inlineAttributes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "for",
+            "id",
+            "aria-*",
+            "role"
+          ],
+          "scope": "resource",
+          "description": "HTML attributes that do not count towards maxInlineAttributes; a trailing * matches a prefix. .cmt-format.json wins over it."
+        },
+        "comet.format.maxInlineAttributes": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1,
+          "scope": "resource",
+          "description": "How many attributes an HTML tag can have before they go one per line. .cmt-format.json wins over it."
+        },
+        "comet.format.selfClose": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Write empty components as <app-foo />. .cmt-format.json wins over it."
+        },
+        "comet.format.blankLines": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Put a blank line between sibling HTML elements and blocks that are on separate lines. .cmt-format.json wins over it."
+        },
+        "comet.format.lifecycleOrder": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Order Angular lifecycle hooks and put them before the first method. .cmt-format.json wins over it."
+        },
+        "comet.format.arrowBodies": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Join the body of an arrow function with its arrow, or give it braces when it does not fit. .cmt-format.json wins over it."
+        },
+        "comet.format.splitLongLines": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Split long calls, parameter lists, arrays, objects and expressions over several lines. .cmt-format.json wins over it."
+        },
+        "comet.format.stylistic": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "default": null,
+          "scope": "resource",
+          "markdownDescription": "[`@stylistic` rules](https://eslint.style/rules) by full name, in ESLint form. They replace the built-in set; `null` keeps it and `{}` turns all of them off. The repository's `.oxlintrc.json` and `.cmt-format.json` win over it."
+        },
+        "comet.selectorUsages.goToDefinition": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Go from a selector in a stylesheet to the elements it can match."
+        },
+        "comet.selectorUsages.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Show the number of usages above the class and id selectors of a stylesheet."
+        },
+        "comet.classRules.goToDefinition": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Go from a class or id in a template to its rules."
+        },
+        "comet.classRules.hover": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Show the rules of a class or id in a template on hover."
+        },
+        "comet.classRules.hoverMaxRules": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5,
+          "scope": "resource",
+          "description": "How many rules the hover shows."
+        },
+        "comet.classRules.hoverMaxLines": {
+          "type": "integer",
+          "minimum": 2,
+          "default": 40,
+          "scope": "resource",
+          "description": "How many lines of each rule the hover shows."
+        },
+        "comet.classNames.completion": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Suggest classes and ids in templates, from the stylesheets that reach them."
+        },
+        "comet.classNames.packages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "markdownDescription": "Packages whose classes and ids are suggested in templates and have go to definition and hover too, when the project loads their stylesheets. A `*` stands for any characters: `@ui/*`."
+        },
+        "comet.cssVariables.goToDefinition": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Go from a CSS variable to its declarations in any file."
+        },
+        "comet.cssVariables.references": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Find every use of a CSS variable."
+        },
+        "comet.cssVariables.completion": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Suggest the CSS variables declared in other files."
+        },
+        "comet.cssVariables.colors": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Show a color preview next to var(--x)."
+        },
+        "comet.cssVariables.packages": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Read CSS variables from the package stylesheets that the project loads too."
         }
       }
     }
@@ -48,10 +205,12 @@
   "devDependencies": {
     "@angular/compiler": "22.2.3",
     "@stylistic/eslint-plugin": "5.10.0",
+    "@types/color-name": "2.0.0",
     "@types/node": "22.19.11",
     "@types/vscode": "1.100.0",
     "@typescript-eslint/parser": "8.72.1",
     "@vscode/vsce": "4.1.0",
+    "color-name": "1.1.4",
     "esbuild": "0.28.2",
     "eslint": "9.39.2",
     "typescript": "6.0.3",
